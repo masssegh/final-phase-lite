@@ -43,6 +43,10 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
 - `lib/motion.mjs`: the motion presets (fadeIn, slideUp, popIn, wipe, stagger, sweep, pulse). A model picks a name with
   `data-anim`, and this code writes the GSAP tweens on one timeline (`window.__timelines.main`). GSAP is vendored in
   `vendor/gsap` (see its NOTICE.md for the license).
+- `public/make.html` and `public/make.js`: the page at `/make` that makes a video from a reference and an idea, follows
+  the progress, and takes the user's answers (text, or a picture saved into the folder). Its API: `POST /api/make`,
+  `POST /api/slots`; the job is in `/api/state` as `make`.
+- Best of several: `writeScene` takes `candidates`; each try is checked, the one that scores best against the plan wins.
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).

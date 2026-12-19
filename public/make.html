@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="lite-token" content="%%TOKEN%%" />
+    <title>%%NAME%%: make a video</title>
+    <link rel="icon" href="/moon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      .make { max-width: 860px; margin: 28px auto; padding: 0 20px; display: grid; gap: 18px; }
+      .make label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+      .make input, .make select, .make textarea { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+      .make textarea { min-height: 96px; resize: vertical; }
+      .make .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .make .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--panel); display: grid; gap: 12px; }
+      .make h2 { font-size: 15px; margin: 0; }
+      .make ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .make .q { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+      .make .q:first-of-type { border-top: 0; }
+      .make .err { color: var(--bad); font-size: 13px; white-space: pre-wrap; }
+      .make .ok { color: var(--ok); font-size: 13px; }
+      .make a { color: var(--text); }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><img src="/moon.svg" alt="" /><span>Final Phase <em>Lite</em></span></div>
+      <div class="where"><span class="folder" id="folder"></span> <span class="sep">/</span> <span>make a video</span></div>
+      <div class="spacer"></div>
+      <a class="btn ghost" href="/">Back to the window</a>
+    </header>
+
+    <main class="make">
+      <section class="card">
+        <h2>1. Make a new video from a reference</h2>
+        <label>Reference video (a video in this folder, the style you want to copy)
+          <select id="reference"></select>
+        </label>
+        <label>Your idea (what the new video says and is about)
+          <textarea id="idea" placeholder="For example: a short video about focus for students, with my own photo at the start"></textarea>
+        </label>
+        <div class="row">
+          <label>Name of the new folder
+            <input id="name" value="new-video" />
+          </label>
+          <label>How hard to try (more tries = better results, slower)
+            <select id="candidates">
+              <option value="1">1 try (fastest)</option>
+              <option value="2">2 tries, the best one is kept</option>
+              <option value="3" selected>3 tries, the best one is kept</option>
+            </select>
+          </label>
+        </div>
+        <div><button id="go" class="btn primary">Make the video</button></div>
+        <div id="err" class="err"></div>
+      </section>
+
+      <section class="card" id="progressCard" hidden>
+        <h2 id="progressTitle">Progress</h2>
+        <ol id="steps"></ol>
+        <div id="status" class="ok"></div>
+      </section>
+
+      <section class="card" id="questionsCard" hidden>
+        <h2>2. Your answers</h2>
+        <div id="questions"></div>
+        <div><button id="put" class="btn primary">Put my answers in the video</button></div>
+        <div id="putStatus" class="ok"></div>
+      </section>
+    </main>
+    <script src="/make.js"></script>
+  </body>
+</html>

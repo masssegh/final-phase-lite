@@ -6,7 +6,7 @@
 //
 // It only listens on this computer (127.0.0.1) and only serves files from the project folder.
 import http from "node:http";
-import { createReadStream, realpathSync, watch } from "node:fs";
+import { createReadStream, existsSync, realpathSync, watch } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -21,7 +21,10 @@ import * as oc from "./lib/agents/opencode.mjs";
 import * as ollama from "./lib/agents/ollama.mjs";
 import { buildMessage, loadNotes, saveNotes, savePicture, snapshotFrame, NOTES_DIR } from "./lib/notes.mjs";
 import { locate } from "./lib/locate.mjs";
-import { importVideo } from "./lib/import.mjs";
+import { importVideo, slugify } from "./lib/import.mjs";
+import { makeFromReference } from "./lib/make.mjs";
+import { applySlots, hyperframesLint } from "./lib/team.mjs";
+import { askOpenCode } from "./lib/agents/ask.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const NAME = "Final Phase Lite";
@@ -216,6 +219,14 @@ async function checkLocalContext(model) {
   }
 }
 const saveSettings = () => mkdir(path.dirname(SETTINGS_FILE), { recursive: true }).then(() => writeFile(SETTINGS_FILE, JSON.stringify({ agent: settings.agent, model: settings.model }))).catch(() => {});
+
+// ---- making a video from a reference (lib/make.mjs) ----
+const make = { status: "idle", steps: [], result: null, error: null, name: null };
+const makePayload = () => ({ ...make, steps: make.steps.slice(-60) });
+function setMake(patch) {
+  Object.assign(make, patch);
+  broadcast("make", makePayload());
+}
 
 // ---- sending notes ----
 let notes = await loadNotes(ROOT);
@@ -412,7 +423,11 @@ async function handle(req, res) {
     const html = (await readFile(path.join(HERE, "public", "index.html"), "utf8")).replaceAll("%%TOKEN%%", TOKEN).replaceAll("%%NAME%%", NAME);
     return send(res, 200, html, "text/html; charset=utf-8");
   }
-  if (["/app.js", "/style.css", "/moon.svg"].includes(p)) return serveFile(req, res, path.join(HERE, "public", p.slice(1)));
+  if (["/app.js", "/style.css", "/moon.svg", "/make.js"].includes(p)) return serveFile(req, res, path.join(HERE, "public", p.slice(1)));
+  if (p === "/make") {
+    const html = (await readFile(path.join(HERE, "public", "make.html"), "utf8")).replaceAll("%%TOKEN%%", TOKEN).replaceAll("%%NAME%%", NAME);
+    return send(res, 200, html, "text/html; charset=utf-8");
+  }
   // The window reads Claude's status with the same code the server uses.
   if (p === "/lib/transcript.mjs") return serveFile(req, res, path.join(HERE, "lib", "transcript.mjs"));
   if (p === "/_lite/runtime.js") return serveFile(req, res, path.join(HERE, "vendor", "hyperframes", "hyperframe.runtime.iife.js"));
@@ -443,7 +458,7 @@ async function handle(req, res) {
   if (p === "/api/state") {
     return send(res, 200, {
       name: NAME, version: VERSION, root: ROOT, folder: path.basename(ROOT), ...projectPayload(), sessions: await listAllSessions(),
-      session: sessionPayload(), run: runPayload(), notes, settings: settingsPayload(),
+      session: sessionPayload(), run: runPayload(), notes, settings: settingsPayload(), make: makePayload(),
     });
   }
   if (req.method !== "POST") return send(res, 405, { error: "Use POST." });
@@ -493,6 +508,61 @@ async function handle(req, res) {
     if (!file) return send(res, 400, { error: "Pick a video inside this folder." });
     try {
       const r = await importVideo({ root: ROOT, file, name: typeof body.name === "string" ? body.name.slice(0, 80) : undefined, smartCut: body.smartCut === true });
+      await rescan();
+      broadcast("project", projectPayload());
+      return send(res, 200, { ok: true, ...r });
+    } catch (e) {
+      return send(res, 400, { error: e.message });
+    }
+  }
+  if (p === "/api/make") {
+    if (make.status === "running") return send(res, 409, { error: "A video is already being made. Wait for it to finish." });
+    const ref = safeJoin(ROOT, String(body.reference ?? ""));
+    if (!ref || !VIDEO_EXT.test(ref)) return send(res, 400, { error: "Pick a reference video inside this folder." });
+    if (!BIN.opencode) return send(res, 400, { error: "OpenCode isn't installed on this computer, so there's no model to ask." });
+    const idea = String(body.idea ?? "").trim().slice(0, 2000);
+    if (!idea) return send(res, 400, { error: "Write your idea first." });
+    const name = slugify(body.name || "new-video");
+    const outDir = path.join(ROOT, name);
+    if (existsSync(outDir)) return send(res, 400, { error: `A folder named ${name} is already here. Choose another name.` });
+    const candidates = Math.min(3, Math.max(1, Math.floor(Number(body.candidates)) || 1));
+    const ask = askOpenCode({ bin: BIN.opencode, cwd: ROOT, models: { default: settings.model ?? undefined, reader: settings.model ?? undefined }, extraEnv: ocEnv });
+    setMake({ status: "running", steps: [], result: null, error: null, name, startedAt: Date.now() });
+    void makeFromReference({
+      reference: ref, outDir, idea, name, ask, candidates, lint: (file) => hyperframesLint(file),
+      onProgress: (m) => setMake({ steps: [...make.steps, m].slice(-60) }),
+    })
+      .then((r) => {
+        const result = { folder: name, questions: r.questions ?? [], readerFailed: (r.readerFailed ?? []).map((f) => f.id), scores: r.scores ?? [] };
+        if (r.ok) return setMake({ status: "done", result });
+        return setMake({ status: "failed", error: r.error, result });
+      })
+      .then(() => rescan().then(() => broadcast("project", projectPayload())))
+      .catch((e) => setMake({ status: "failed", error: e.message }));
+    return send(res, 200, { ok: true, folder: name });
+  }
+  if (p === "/api/slots") {
+    // Your answers: a text, or a picture (sent as data, saved into this folder, then placed in the video).
+    const dir = safeJoin(ROOT, String(body.folder ?? ""));
+    if (!dir || !existsSync(path.join(dir, "index.html"))) return send(res, 400, { error: "No such video in this folder." });
+    const answers = {};
+    for (const [id, a] of Object.entries(body.answers ?? {}).slice(0, 30)) {
+      if (!/^[a-z0-9-]+$/.test(id) || !a) continue;
+      if (a.kind === "text") answers[id] = { kind: "text", text: String(a.text ?? "").slice(0, 300) };
+      else if (a.kind === "image") {
+        const m = /^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=]+)$/i.exec(String(a.data ?? ""));
+        if (!m) return send(res, 400, { error: "A picture must be a PNG, JPEG, WebP or GIF." });
+        const buf = Buffer.from(m[2], "base64");
+        if (buf.length > 8_000_000) return send(res, 400, { error: "That picture is too big (8 MB at most)." });
+        const up = path.join(ROOT, NOTES_DIR, "uploads");
+        await mkdir(up, { recursive: true });
+        const file = path.join(up, `${id}-${Date.now().toString(36)}.${m[1].toLowerCase().replace("jpeg", "jpg")}`);
+        await writeFile(file, buf);
+        answers[id] = { kind: "image", file };
+      }
+    }
+    try {
+      const r = await applySlots({ dir, answers });
       await rescan();
       broadcast("project", projectPayload());
       return send(res, 200, { ok: true, ...r });
