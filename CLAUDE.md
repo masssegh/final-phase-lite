@@ -36,6 +36,10 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
 - `lib/reference.mjs`: takes a reference video apart (cuts, parts, a still of each part) into `blueprint.json`.
 - `lib/team.mjs`: a team of small agents (planner, writer) that makes a new video in the reference's style from the
   user's idea. Each answer is checked by code and retried with the reason; the composition is checked by HyperFrames.
+- `lib/reader.mjs`: looks at the two stills of each part of the reference and writes down the words, the things and the
+  motion (needs a model that sees pictures).
+- `lib/make.mjs`: the whole path from a reference video and the user's idea to a new project (`node lib/make.mjs`).
+- `lib/agents/ask.mjs`: how every role asks a model: `opencode run --format json`, pictures with `-f`, the message after `--`.
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).
