@@ -75,6 +75,9 @@ $("go").addEventListener("click", async () => {
       idea: $("idea").value,
       name: $("name").value,
       candidates: Number($("candidates").value),
+      voice: $("voice").value || null,
+      translate: $("translate").value.trim() || null,
+      writers: $("writers").value.split(",").map((m) => m.trim()).filter(Boolean),
     });
     showJob({ status: "running", steps: [], result: null });
   } catch (e) {
@@ -119,6 +122,8 @@ async function init() {
   sel.innerHTML = state.videos.length
     ? state.videos.map((v) => `<option value="${escapeHtml(v.path)}">${escapeHtml(v.path)}</option>`).join("")
     : `<option value="">No video in this folder yet: put one here first</option>`;
+  const audioish = state.videos.map((v) => v.path);
+  $("voice").insertAdjacentHTML("beforeend", audioish.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join(""));
   if (state.make && state.make.status !== "idle") showJob(state.make);
   const es = new EventSource(`/api/events?t=${encodeURIComponent(TOKEN)}`);
   es.addEventListener("make", (e) => showJob(JSON.parse(e.data)));

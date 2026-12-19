@@ -526,10 +526,20 @@ async function handle(req, res) {
     const outDir = path.join(ROOT, name);
     if (existsSync(outDir)) return send(res, 400, { error: `A folder named ${name} is already here. Choose another name.` });
     const candidates = Math.min(3, Math.max(1, Math.floor(Number(body.candidates)) || 1));
+    // Optional: your own recording in this folder, for captions (and a language to translate them into).
+    let voice = null;
+    if (body.voice) {
+      const vf = safeJoin(ROOT, String(body.voice));
+      if (!vf || !existsSync(vf)) return send(res, 400, { error: "Pick the recording inside this folder." });
+      const to = String(body.translate ?? "").trim();
+      if (to && !/^[\p{L} -]{2,30}$/u.test(to)) return send(res, 400, { error: "Write the language to translate into, such as Arabic or French." });
+      voice = { file: vf, to: to || null };
+    }
+    const writerModels = Array.isArray(body.writers) ? body.writers.map(String).filter((m) => /^[\w./:-]{3,100}$/.test(m)).slice(0, 4) : [];
     const ask = askOpenCode({ bin: BIN.opencode, cwd: ROOT, models: { default: settings.model ?? undefined, reader: settings.model ?? undefined }, extraEnv: ocEnv });
     setMake({ status: "running", steps: [], result: null, error: null, name, startedAt: Date.now() });
     void makeFromReference({
-      reference: ref, outDir, idea, name, ask, candidates, lint: (file) => hyperframesLint(file),
+      reference: ref, outDir, idea, name, ask, candidates, writerModels, voice, lint: (file) => hyperframesLint(file),
       onProgress: (m) => setMake({ steps: [...make.steps, m].slice(-60) }),
     })
       .then((r) => {

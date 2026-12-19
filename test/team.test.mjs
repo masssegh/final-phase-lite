@@ -40,6 +40,7 @@ test("parses JSON out of a fenced or wrapped answer", () => {
   assert.deepEqual(parseJson('Here you go:\n```json\n{"a":1}\n```'), { a: 1 });
   assert.deepEqual(parseJson('Sure! {"scenes":[]} thanks'), { scenes: [] });
   assert.throws(() => parseJson("no json here"), /no JSON/);
+  assert.deepEqual(parseJson("ok: [1, 2]"), [1, 2]);
 });
 
 test("the plan must name every part once, with valid slots", () => {
@@ -65,7 +66,7 @@ test("the planner retries with the reason when its first answer is wrong", async
   const r = await planVideo({ blueprint, idea: "a tool for focus", ask });
   assert.ok(r.plan, r.error);
   assert.equal(calls.length, 2);
-  assert.match(calls[1].prompt, /no JSON object/);
+  assert.match(calls[1].prompt, /no JSON in it/);
   assert.deepEqual(
     r.questions.map((q) => q.id),
     ["photo-s01", "title-s03"],

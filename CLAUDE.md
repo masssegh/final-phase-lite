@@ -47,6 +47,11 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
   the progress, and takes the user's answers (text, or a picture saved into the folder). Its API: `POST /api/make`,
   `POST /api/slots`; the job is in `/api/state` as `make`.
 - Best of several: `writeScene` takes `candidates`; each try is checked, the one that scores best against the plan wins.
+- `lib/style.mjs`: the reference's palette (background, text, accent), read from its stills. Only colours are taken.
+- `lib/audio.mjs`: sound made by FFmpeg (whoosh, click, riser, hit) and a music bed, plus the caption elements.
+- `lib/captions.mjs` and `lib/whisper.py`: the speech of the user's recording (faster-whisper, run locally) as captions,
+  optionally translated by a model (one list at a time, checked for length).
+- Competing models: `writerModels` gives each try a different model; the winner says which model wrote it.
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).

@@ -52,6 +52,17 @@
             </select>
           </label>
         </div>
+        <div class="row">
+          <label>Your recording for captions (optional, a video file in this folder)
+            <select id="voice"><option value="">No captions</option></select>
+          </label>
+          <label>Translate the captions into (optional, such as Arabic)
+            <input id="translate" placeholder="Leave empty to keep the language of the recording" />
+          </label>
+        </div>
+        <label>Competing models (optional, one per try; leave empty to use the model picked in the window)
+          <input id="writers" placeholder="for example opencode/beam-free, ollama/qwen3.5:9b" />
+        </label>
         <div><button id="go" class="btn primary">Make the video</button></div>
         <div id="err" class="err"></div>
       </section>

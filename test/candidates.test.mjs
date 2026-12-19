@@ -58,3 +58,16 @@ test("when every candidate fails, the part says why", async () => {
   assert.equal(r.html, undefined);
   assert.match(r.error, /writer s01/);
 });
+
+test("each try uses its own model, and the winner says which model wrote it", async () => {
+  const seen = [];
+  const ask = async (role, prompt, opts) => {
+    seen.push(opts.model);
+    return opts.model === "free/b"
+      ? '<section><h1 data-anim="slideUp">My big idea</h1><img data-slot="photo-s01" alt=""></section>'
+      : "<section><p>plain</p></section>";
+  };
+  const r = await writeScene({ scene, plan, ask, candidates: 2, writerModels: ["free/a", "free/b"] });
+  assert.deepEqual(seen.sort(), ["free/a", "free/b"]);
+  assert.equal(r.model, "free/b");
+});
