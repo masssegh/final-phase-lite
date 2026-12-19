@@ -33,6 +33,9 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
 - `lib/media.mjs`: FFmpeg and FFprobe: a video's facts, its silences, and the cut that keeps the speech.
 - `lib/import.mjs`: turns a raw video in the folder into a project (`<name>/index.html` plus `media/`). The original is
   copied and never changed. `POST /api/import` and `node lib/import.mjs` both use it.
+- `lib/reference.mjs`: takes a reference video apart (cuts, parts, a still of each part) into `blueprint.json`.
+- `lib/team.mjs`: a team of small agents (planner, writer) that makes a new video in the reference's style from the
+  user's idea. Each answer is checked by code and retried with the reason; the composition is checked by HyperFrames.
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).
