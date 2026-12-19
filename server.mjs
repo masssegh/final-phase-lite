@@ -21,6 +21,7 @@ import * as oc from "./lib/agents/opencode.mjs";
 import * as ollama from "./lib/agents/ollama.mjs";
 import { buildMessage, loadNotes, saveNotes, savePicture, snapshotFrame, NOTES_DIR } from "./lib/notes.mjs";
 import { locate } from "./lib/locate.mjs";
+import { importVideo } from "./lib/import.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const NAME = "Final Phase Lite";
@@ -484,6 +485,20 @@ async function handle(req, res) {
       await followSession(s, true);
     } else await followSession(null, true); // a new chat: the next message starts a new session
     return send(res, 200, { ok: true });
+  }
+  if (p === "/api/import") {
+    // A raw video in this folder becomes a project the window can play (and cut, with smartCut).
+    // Only files already in the folder: the window never reads anything from elsewhere on the computer.
+    const file = safeJoin(ROOT, String(body.file ?? ""));
+    if (!file) return send(res, 400, { error: "Pick a video inside this folder." });
+    try {
+      const r = await importVideo({ root: ROOT, file, name: typeof body.name === "string" ? body.name.slice(0, 80) : undefined, smartCut: body.smartCut === true });
+      await rescan();
+      broadcast("project", projectPayload());
+      return send(res, 200, { ok: true, ...r });
+    } catch (e) {
+      return send(res, 400, { error: e.message });
+    }
   }
   if (p === "/api/settings") {
     if (body.agent && BIN[body.agent]) settings.agent = body.agent;

@@ -30,6 +30,9 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
 - `lib/agents/claude.mjs`: Claude Code (`claude -p`, its session logs in ~/.claude/projects, plan limits).
 - `lib/agents/opencode.mjs`: OpenCode (`opencode run`, its sessions in ~/.local/share/opencode/opencode.db read with
   node:sqlite, its models and prices from `opencode models --verbose`).
+- `lib/media.mjs`: FFmpeg and FFprobe: a video's facts, its silences, and the cut that keeps the speech.
+- `lib/import.mjs`: turns a raw video in the folder into a project (`<name>/index.html` plus `media/`). The original is
+  copied and never changed. `POST /api/import` and `node lib/import.mjs` both use it.
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).

@@ -79,6 +79,17 @@ once paused, drag on it to circle something. Clicking a note in the chat brings 
 Without the skill: `node server.mjs "<your video folder>"` (add `--port 5000` to change the port, `--no-open` to not
 open the browser).
 
+## Raw videos: smart cut
+
+Put a raw video (mp4, mov) in your video folder and import it. Final Phase Lite makes a project folder with your
+original (never changed) and a copy with the silences taken out, then plays it in the window like any other project.
+
+    node lib/import.mjs "my-recording.mp4" "<your video folder>" --name my-clip --smart-cut
+
+Needs FFmpeg on the PATH. Silences are found with FFmpeg's `silencedetect` (35 dB below the sound, at least half a
+second long), and a breath of 0.12 s stays on each side of every cut. Parts shorter than a quarter second are dropped.
+The video is re-encoded so the cuts land on exact frames, so it takes a while for long videos.
+
 ## Good to know
 
 - **What plays live:** HyperFrames videos (an `index.html` with `data-composition-id`), which is what most Claude Code
