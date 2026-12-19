@@ -102,7 +102,7 @@ test("the whole video: every part is timed and the questions come out", async ()
     const r = await makeVideo({ blueprint, idea: "focus", ask, outDir: dir, title: "Focus <demo>" });
     assert.equal(r.ok, true, r.error);
     const html = await readFile(r.file, "utf8");
-    assert.equal((html.match(/class="part"/g) ?? []).length, 3);
+    assert.equal((html.match(/class="clip part"/g) ?? []).length, 3);
     assert.match(html, /data-start="6\.000" data-duration="3\.000"/);
     assert.match(html, /data-duration="9\.000"/);
     assert.doesNotMatch(html, /<demo>/);

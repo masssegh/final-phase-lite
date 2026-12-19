@@ -74,7 +74,7 @@ test("a reference and an idea make a new project, with the questions for the use
     assert.equal(r.questions[0].id, "photo-s01");
 
     const html = await readFile(path.join(outDir, "index.html"), "utf8");
-    assert.equal((html.match(/class="part"/g) ?? []).length, r.scenes);
+    assert.equal((html.match(/class="clip part"/g) ?? []).length, r.scenes);
     assert.match(html, /<title>Focus<\/title>/);
 
     // The user answers: a photo and nothing else. Their picture goes in, and the project is ready for the window.

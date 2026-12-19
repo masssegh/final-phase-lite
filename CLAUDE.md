@@ -40,6 +40,9 @@ to make a short HyperFrames one with them first (`npx hyperframes init`), then o
   motion (needs a model that sees pictures).
 - `lib/make.mjs`: the whole path from a reference video and the user's idea to a new project (`node lib/make.mjs`).
 - `lib/agents/ask.mjs`: how every role asks a model: `opencode run --format json`, pictures with `-f`, the message after `--`.
+- `lib/motion.mjs`: the motion presets (fadeIn, slideUp, popIn, wipe, stagger, sweep, pulse). A model picks a name with
+  `data-anim`, and this code writes the GSAP tweens on one timeline (`window.__timelines.main`). GSAP is vendored in
+  `vendor/gsap` (see its NOTICE.md for the license).
 - `lib/transcript.mjs`: turns those logs into steps. Both formats are the tools' own and may change; anything unknown
   is skipped.
 - `public/`: the window (plain HTML, CSS and JavaScript, no build step).
